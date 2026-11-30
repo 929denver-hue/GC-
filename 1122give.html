@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -53,10 +52,71 @@ h2 { font-size: 19px; margin-top: 0; }
     margin: 20px 0;
 }
 
+.status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: #F5F9F7;
+    border: 1px solid #DCE5DF;
+    border-radius: 12px;
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #19372C;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #94A3B8;
+    display: inline-block;
+}
+
+.status-dot.online { background: #008A43; }
+.status-dot.loading { background: #E87519; }
+.status-dot.error { background: #D63939; }
+
+.auth-box {
+    display: none;
+    margin-top: 14px;
+    padding: 16px;
+    background: #FFF9F2;
+    border: 1px solid #F3D5B5;
+    border-radius: 10px;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.auth-box.show {
+    display: flex;
+}
+
+.upload-details {
+    margin-top: 16px;
+}
+
+.upload-details summary {
+    cursor: pointer;
+    color: var(--gc);
+    font-size: 14px;
+    font-weight: 600;
+    user-select: none;
+}
+
 .upload {
     border: 2px dashed #A9C6B5;
     text-align: center;
-    padding: 30px;
+    padding: 24px;
+    margin-top: 12px;
     background: #FAFCFB;
     border-radius: 12px;
 }
@@ -66,7 +126,7 @@ h2 { font-size: 19px; margin-top: 0; }
     flex-wrap: wrap;
     gap: 12px;
     align-items: center;
-    margin-top: 20px;
+    margin-top: 18px;
 }
 
 input, select, button {
@@ -82,6 +142,12 @@ button {
     background: var(--gc);
     border: 0;
     cursor: pointer;
+}
+
+button.secondary {
+    background: #EDF4F0;
+    color: #19372C;
+    border: 1px solid #C9D8CF;
 }
 
 button:hover { opacity: .85; }
@@ -165,7 +231,7 @@ tfoot {
 
 .positive { color: #008A43; }
 .negative { color: #D63939; }
-.error { color: #B42318; }
+.error { color: #B42318; margin: 10px 0 0; font-size: 14px; }
 .note { font-size: 13px; color: #718077; }
 
 @media (max-width: 800px) {
@@ -174,7 +240,7 @@ tfoot {
 }
 
 @media print {
-    .upload, .controls, button { display: none; }
+    .upload-details, .controls, .auth-box, button { display: none !important; }
     body { background: white; }
     .panel { break-inside: avoid; }
 }
@@ -190,13 +256,21 @@ tfoot {
 
     <section class="panel">
 
-        <div class="upload">
-            <h2>上傳 Excel 物流資料</h2>
-            <p>請選擇 .xlsx 或 .xls 寄件明細檔案</p>
-            <input type="file" id="fileInput" accept=".xlsx,.xls">
-            <p id="fileName" class="subtitle">尚未上傳檔案</p>
-            <p id="error" class="error"></p>
+        <div class="status-bar">
+            <div class="status-badge">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="fileName">尚未載入資料</span>
+            </div>
+            <button id="refreshCloudBtn" class="secondary">重新同步雲端資料</button>
         </div>
+
+        <div class="auth-box" id="authBox">
+            <span>此報表已設定存取密碼：</span>
+            <input type="password" id="accessKeyInput" placeholder="請輸入存取密碼">
+            <button id="authSubmitBtn">驗證並載入</button>
+        </div>
+
+        <p id="error" class="error"></p>
 
         <div class="controls">
             <label>
@@ -219,6 +293,14 @@ tfoot {
             <button id="exportBtn">匯出 CSV</button>
             <button onclick="window.print()">列印報表</button>
         </div>
+
+        <details class="upload-details" id="uploadDetails">
+            <summary>臨時改用本機 Excel 檔案分析（不會上傳至雲端）</summary>
+            <div class="upload">
+                <p style="margin-top:0;">請選擇 .xlsx 或 .xls 寄件明細檔案</p>
+                <input type="file" id="fileInput" accept=".xlsx,.xls">
+            </div>
+        </details>
 
     </section>
 
@@ -253,7 +335,7 @@ tfoot {
 
     <section class="panel">
         <h2>營運分析摘要</h2>
-        <div id="summary">上傳 Excel 後自動產生分析結果。</div>
+        <div id="summary">載入雲端資料或上傳 Excel 後自動產生分析結果。</div>
     </section>
 
     <div class="chart-grid">
@@ -288,14 +370,13 @@ tfoot {
 
         <p class="note">
             ※ 每週以週一至週日為統計區間。
-            不完整週或月份不列入同期成長率比較。
+            不完整週、月份或涵蓋資料最新一日之區間不列入同期成長率比較。
             相同物流方式及物流單號僅計算一次。
         </p>
     </section>
 
     <p class="note">
-        Excel 資料於瀏覽器本機處理，
-        不會主動上傳至外部伺服器。
+        雲端模式僅傳輸去識別化之每日統計件數，不包含個人寄件單號；本機上傳檔案僅於瀏覽器處理。
     </p>
 
 </main>
@@ -303,7 +384,14 @@ tfoot {
 <script>
 
 /* ========================================
-   01. 物流品牌配色設定
+0. 雲端 API 設定（請貼上你的 Google Apps Script 網頁應用程式網址）
+======================================== */
+
+const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwuN5f3iQ8OcuxLyJCMtMhkzI449dIv6sbtmJdOTAIoFHR-r_AQ3RAyVKLxSsccSecp/exec";
+
+
+/* ========================================
+1. 物流品牌配色設定
 ======================================== */
 
 const BRAND_COLORS = {
@@ -339,17 +427,26 @@ function getColor(method) {
 
 
 /* ========================================
-   02. 基本工具
+02. 基本工具與狀態
 ======================================== */
 
+// rawData 格式：[{ date: "YYYY-MM-DD", method: "7-11", validCount: 12, missingCount: 0 }]
 let rawData = [];
 let exportData = [];
 let duplicateCount = 0;
+let maxDate = "";
+let currentAccessKey = new URLSearchParams(window.location.search).get("key") || "";
 let trendChart, pieChart, barChart;
 
 const $ = id => document.getElementById(id);
 const fmt = value => Number(value).toLocaleString("zh-TW");
 const sum = values => values.reduce((a, b) => a + b, 0);
+
+function setStatus(type, text) {
+    const dot = $("statusDot");
+    dot.className = "status-dot" + (type ? " " + type : "");
+    $("fileName").textContent = text;
+}
 
 function escapeHTML(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -362,7 +459,6 @@ function escapeHTML(value) {
 }
 
 function parseDate(value) {
-
     if (value === null || value === undefined || value === "") {
         return null;
     }
@@ -370,19 +466,15 @@ function parseDate(value) {
     if (typeof value === "number") {
         const d = XLSX.SSF.parse_date_code(value);
         if (!d) return null;
-
         return `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
     }
 
     if (value instanceof Date) {
         if (isNaN(value)) return null;
-
         return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
     }
 
-    const match = String(value).trim()
-        .match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-
+    const match = String(value).trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
     if (!match) return null;
 
     const result = `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
@@ -419,8 +511,7 @@ function getPeriodEnd(key, mode) {
     const year = Number(key.slice(0, 4));
     const month = Number(key.slice(5, 7));
 
-    return new Date(Date.UTC(year, month, 0))
-        .toISOString().slice(0, 10);
+    return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 }
 
 function periodLabel(key, mode) {
@@ -433,23 +524,98 @@ function periodLabel(key, mode) {
 
 
 /* ========================================
-   03. 讀取 Excel 逐筆物流資料
+03A. 從 Google Sheets (Apps Script) 載入雲端資料
+======================================== */
+
+async function loadCloudData(customKey) {
+    const apiUrl = new URLSearchParams(window.location.search).get("api") || GAS_API_URL;
+
+    if (!apiUrl) {
+        setStatus("", "尚未設定雲端 API 網址，請展開下方上傳本機 Excel，或在程式碼填入 GAS_API_URL");
+        $("uploadDetails").open = true;
+        return;
+    }
+
+    if (typeof customKey === "string") {
+        currentAccessKey = customKey.trim();
+    }
+
+    $("error").textContent = "";
+    $("authBox").classList.remove("show");
+    setStatus("loading", "正在從雲端同步最新物流資料...");
+
+    try {
+        const url = new URL(apiUrl);
+        if (currentAccessKey) {
+            url.searchParams.set("key", currentAccessKey);
+        }
+
+        const response = await fetch(url.toString());
+        if (!response.ok) {
+            throw new Error(`雲端連線失敗（HTTP ${response.status}）。`);
+        }
+
+        const payload = await response.json();
+
+        if (!payload.ok) {
+            if (payload.code === "UNAUTHORIZED") {
+                setStatus("error", "需要存取密碼");
+                $("authBox").classList.add("show");
+                $("error").textContent = payload.message || "存取密碼錯誤，請重新輸入。";
+                return;
+            }
+            throw new Error(payload.message || "無法讀取雲端資料。");
+        }
+
+        if (!Array.isArray(payload.records) || !payload.records.length) {
+            throw new Error("雲端試算表目前沒有可分析的寄件資料。");
+        }
+
+        rawData = payload.records.map(item => ({
+            date: item.date,
+            method: normalizeMethod(item.method),
+            validCount: Number(item.validCount) || 0,
+            missingCount: Number(item.missingCount) || 0
+        }));
+
+        duplicateCount = Number(payload.duplicateCount) || 0;
+        maxDate = payload.maxDate || rawData.reduce(
+            (latest, row) => (row.date > latest ? row.date : latest),
+            rawData[0].date
+        );
+
+        setStatus(
+            "online",
+            `雲端同步：${payload.sourceName}｜最後更新 ${payload.updatedAt}｜排除重複單號 ${fmt(duplicateCount)} 筆`
+        );
+
+        resetDates();
+        renderDashboard();
+
+    } catch (error) {
+        setStatus("error", "雲端資料載入失敗");
+        $("error").textContent = error.message;
+    }
+}
+
+
+/* ========================================
+03B. 讀取本機 Excel 逐筆物流資料（備用）
 ======================================== */
 
 $("fileInput").addEventListener("change", async event => {
-
     const file = event.target.files[0];
     if (!file) return;
 
     $("error").textContent = "";
+    $("authBox").classList.remove("show");
 
     try {
-
         const buffer = await file.arrayBuffer();
 
         const workbook = XLSX.read(buffer, {
             type: "array",
-            cellDates: true
+            cellDates: false
         });
 
         const required = [
@@ -463,14 +629,12 @@ $("fileInput").addEventListener("change", async event => {
         let rows = null;
 
         for (const sheetName of workbook.SheetNames) {
-
             const data = XLSX.utils.sheet_to_json(
                 workbook.Sheets[sheetName],
                 { defval: "", raw: true }
             );
 
-            if (data.length &&
-                required.every(field => field in data[0])) {
+            if (data.length && required.every(field => field in data[0])) {
                 rows = data;
                 break;
             }
@@ -481,13 +645,11 @@ $("fileInput").addEventListener("change", async event => {
         }
 
         const seen = new Set();
-        const parsed = [];
+        const summaryMap = new Map();
         let duplicates = 0;
 
         rows.forEach((row, index) => {
-
             const date = parseDate(row.shipped_date);
-
             if (!date) {
                 throw new Error(`第 ${index + 2} 列寄件日期格式錯誤。`);
             }
@@ -497,62 +659,74 @@ $("fileInput").addEventListener("change", async event => {
 
             if (number) {
                 const uniqueKey = JSON.stringify([method, number]);
-
                 if (seen.has(uniqueKey)) {
                     duplicates++;
                     return;
                 }
-
                 seen.add(uniqueKey);
             }
 
-            parsed.push({
-                date,
-                method,
-                number,
-                valid: Boolean(number)
-            });
+            const bucketKey = `${date}\u0000${method}`;
+            if (!summaryMap.has(bucketKey)) {
+                summaryMap.set(bucketKey, {
+                    date,
+                    method,
+                    validCount: 0,
+                    missingCount: 0
+                });
+            }
 
+            const bucket = summaryMap.get(bucketKey);
+            if (number) {
+                bucket.validCount++;
+            } else {
+                bucket.missingCount++;
+            }
         });
 
+        const parsed = [...summaryMap.values()];
         if (!parsed.length) {
             throw new Error("沒有可分析的寄件資料。");
         }
 
         rawData = parsed;
         duplicateCount = duplicates;
+        maxDate = rawData.reduce(
+            (latest, row) => (row.date > latest ? row.date : latest),
+            rawData[0].date
+        );
 
-        $("fileName").textContent =
-            `${file.name}｜排除重複單號 ${fmt(duplicateCount)} 筆`;
+        setStatus(
+            "online",
+            `本機檔案：${file.name}｜排除重複單號 ${fmt(duplicateCount)} 筆`
+        );
 
         resetDates();
         renderDashboard();
 
     } catch (error) {
+        setStatus("error", "本機檔案讀取失敗");
         $("error").textContent = error.message;
     }
 });
 
 
 /* ========================================
-   04. 日期篩選及分組統計
+04. 日期篩選及分組統計
 ======================================== */
 
 function resetDates() {
     if (!rawData.length) return;
 
     const dates = rawData.map(row => row.date).sort();
-
     $("startDate").value = dates[0];
     $("endDate").value = dates[dates.length - 1];
 }
 
 function aggregate(rows, mode, methods, start, end) {
-
     const map = new Map();
 
     rows.forEach(row => {
-
         const key = getPeriodKey(row.date, mode);
 
         if (!map.has(key)) {
@@ -562,21 +736,14 @@ function aggregate(rows, mode, methods, start, end) {
                 label: periodLabel(key, mode),
                 total: 0,
                 missing: 0,
-                counts: Object.fromEntries(
-                    methods.map(method => [method, 0])
-                )
+                counts: Object.fromEntries(methods.map(method => [method, 0]))
             });
         }
 
         const group = map.get(key);
-
-        if (row.valid) {
-            group.counts[row.method]++;
-            group.total++;
-        } else {
-            group.missing++;
-        }
-
+        group.counts[row.method] += row.validCount;
+        group.total += row.validCount;
+        group.missing += row.missingCount;
     });
 
     return [...map.values()]
@@ -588,15 +755,13 @@ function aggregate(rows, mode, methods, start, end) {
 }
 
 function calculateGrowth(current, previous) {
-
     if (!previous || !previous.total ||
         !current.full || !previous.full ||
         addDays(previous.end, 1) !== current.key) {
         return null;
     }
 
-    return (current.total - previous.total) /
-        previous.total * 100;
+    return (current.total - previous.total) / previous.total * 100;
 }
 
 function growthText(value) {
@@ -606,11 +771,10 @@ function growthText(value) {
 
 
 /* ========================================
-   05. 更新儀表板
+05. 更新儀表板
 ======================================== */
 
 function renderDashboard() {
-
     if (!rawData.length) return;
 
     const start = $("startDate").value;
@@ -624,10 +788,7 @@ function renderDashboard() {
 
     $("error").textContent = "";
 
-    const filtered = rawData.filter(
-        row => row.date >= start && row.date <= end
-    );
-
+    const filtered = rawData.filter(row => row.date >= start && row.date <= end);
     const found = [...new Set(filtered.map(row => row.method))];
 
     const methods = [
@@ -635,30 +796,19 @@ function renderDashboard() {
         ...found.filter(method => !BRAND_ORDER.includes(method))
     ];
 
-    const valid = filtered.filter(row => row.valid);
-    const total = valid.length;
-    const missing = filtered.length - total;
+    const total = sum(filtered.map(row => row.validCount));
+    const missing = sum(filtered.map(row => row.missingCount));
 
-    const counts = Object.fromEntries(
-        methods.map(method => [method, 0])
-    );
+    const counts = Object.fromEntries(methods.map(method => [method, 0]));
+    filtered.forEach(row => {
+        counts[row.method] += row.validCount;
+    });
 
-    valid.forEach(row => counts[row.method]++);
-
-    const ranking = [...methods].sort(
-        (a, b) => counts[b] - counts[a]
-    );
-
+    const ranking = [...methods].sort((a, b) => counts[b] - counts[a]);
     const top = total ? ranking[0] : null;
 
-    // 最後一天可能尚未結算，完整週分析保守排除
-    const weekly = aggregate(
-        filtered, "week", methods, start, end
-    );
-
-    const fullWeeks = weekly.filter(
-        group => group.full && group.end < end
-    );
+    const weekly = aggregate(filtered, "week", methods, start, end);
+    const fullWeeks = weekly.filter(group => group.full && group.end < maxDate);
 
     const weeklyAverage = fullWeeks.length
         ? Math.round(sum(fullWeeks.map(group => group.total)) / fullWeeks.length)
@@ -666,16 +816,11 @@ function renderDashboard() {
 
     const latestWeek = fullWeeks[fullWeeks.length - 1];
     const previousWeek = fullWeeks[fullWeeks.length - 2];
-
-    const growth = latestWeek
-        ? calculateGrowth(latestWeek, previousWeek)
-        : null;
+    const growth = latestWeek ? calculateGrowth(latestWeek, previousWeek) : null;
 
     $("totalCount").textContent = fmt(total) + " 件";
     $("missingCount").textContent = fmt(missing) + " 筆";
-
-    $("weeklyAverage").textContent =
-        weeklyAverage === null ? "—" : fmt(weeklyAverage) + " 件";
+    $("weeklyAverage").textContent = weeklyAverage === null ? "—" : fmt(weeklyAverage) + " 件";
 
     $("topMethod").textContent = top || "—";
     $("topMethod").style.color = top ? getColor(top) : "#374151";
@@ -703,13 +848,9 @@ function renderDashboard() {
 
     $("summary").textContent = summary;
 
-    const groups = aggregate(
-        filtered, mode, methods, start, end
-    );
-
-    // 保守標記資料最後一期，避免尚未結算造成誤判
+    const groups = aggregate(filtered, mode, methods, start, end);
     groups.forEach(group => {
-        if (group.end === end) group.full = false;
+        if (group.end >= maxDate) group.full = false;
     });
 
     renderCharts(groups, methods, counts);
@@ -718,22 +859,17 @@ function renderDashboard() {
 
 
 /* ========================================
-   06. 品牌配色圖表
+06. 品牌配色圖表
 ======================================== */
 
 function renderCharts(groups, methods, counts) {
-
     if (trendChart) trendChart.destroy();
     if (pieChart) pieChart.destroy();
     if (barChart) barChart.destroy();
 
-    const labels = groups.map(
-        group => group.label + (group.full ? "" : "*")
-    );
-
+    const labels = groups.map(group => group.label + (group.full ? "" : "*"));
     const colors = methods.map(getColor);
 
-    // 各物流寄件趨勢折線圖
     trendChart = new Chart($("trendChart"), {
         type: "line",
         data: {
@@ -762,20 +898,12 @@ function renderCharts(groups, methods, counts) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            interaction: {
-                mode: "index",
-                intersect: false
-            },
-            scales: {
-                y: { beginAtZero: true }
-            },
-            plugins: {
-                legend: { position: "bottom" }
-            }
+            interaction: { mode: "index", intersect: false },
+            scales: { y: { beginAtZero: true } },
+            plugins: { legend: { position: "bottom" } }
         }
     });
 
-    // 物流使用占比圓環圖
     pieChart = new Chart($("pieChart"), {
         type: "doughnut",
         data: {
@@ -798,9 +926,7 @@ function renderCharts(groups, methods, counts) {
                     callbacks: {
                         label: context => {
                             const total = sum(context.dataset.data);
-                            const percent = total
-                                ? context.raw / total * 100 : 0;
-
+                            const percent = total ? context.raw / total * 100 : 0;
                             return `${context.label}：${fmt(context.raw)} 件（${percent.toFixed(1)}%）`;
                         }
                     }
@@ -809,7 +935,6 @@ function renderCharts(groups, methods, counts) {
         }
     });
 
-    // 各期物流堆疊長條圖
     barChart = new Chart($("barChart"), {
         type: "bar",
         data: {
@@ -826,25 +951,19 @@ function renderCharts(groups, methods, counts) {
             maintainAspectRatio: false,
             scales: {
                 x: { stacked: true },
-                y: {
-                    stacked: true,
-                    beginAtZero: true
-                }
+                y: { stacked: true, beginAtZero: true }
             },
-            plugins: {
-                legend: { position: "bottom" }
-            }
+            plugins: { legend: { position: "bottom" } }
         }
     });
 }
 
 
 /* ========================================
-   07. 統計表及品牌色欄位
+07. 統計表及品牌色欄位
 ======================================== */
 
 function renderTable(groups, methods, counts, total, missing) {
-
     $("brandLegend").innerHTML = methods.map(method => `
         <span>
             <i class="dot" style="background:${getColor(method)}"></i>
@@ -886,7 +1005,6 @@ function renderTable(groups, methods, counts, total, missing) {
     `;
 
     groups.forEach((group, index) => {
-
         const growth = calculateGrowth(group, groups[index - 1]);
         const label = `${group.key} ～ ${group.end}`;
 
@@ -926,13 +1044,11 @@ function renderTable(groups, methods, counts, total, missing) {
             <tr>
                 <td>總計</td>
                 <td></td>
-
                 ${methods.map(method => `
                     <td style="color:${getColor(method)}">
                         ${fmt(counts[method])}
                     </td>
                 `).join("")}
-
                 <td>${fmt(total)}</td>
                 <td>${fmt(missing)}</td>
                 <td>—</td>
@@ -940,13 +1056,11 @@ function renderTable(groups, methods, counts, total, missing) {
             <tr>
                 <td>物流使用占比</td>
                 <td></td>
-
                 ${methods.map(method => `
                     <td style="color:${getColor(method)}">
                         ${total ? (counts[method] / total * 100).toFixed(1) : "0.0"}%
                     </td>
                 `).join("")}
-
                 <td>${total ? "100%" : "0%"}</td>
                 <td>—</td>
                 <td>—</td>
@@ -974,22 +1088,19 @@ function renderTable(groups, methods, counts, total, missing) {
 
 
 /* ========================================
-   08. CSV 匯出及操作事件
+08. CSV 匯出及操作事件
 ======================================== */
 
 $("exportBtn").addEventListener("click", () => {
-
     if (!exportData.length) {
-        alert("請先上傳 Excel 資料。");
+        alert("請先載入資料。");
         return;
     }
 
     const csv = "\uFEFF" + exportData.map(row =>
         row.map(value => {
-
             let text = String(value);
 
-            // 避免試算表將文字內容執行為公式
             if (typeof value === "string" &&
                 /^[=+\-@\t\r]/.test(text) &&
                 !/^[+-]?\d+(\.\d+)?%$/.test(text)) {
@@ -997,22 +1108,15 @@ $("exportBtn").addEventListener("click", () => {
             }
 
             return '"' + text.replace(/"/g, '""') + '"';
-
         }).join(",")
     ).join("\r\n");
 
-    const blob = new Blob([csv], {
-        type: "text/csv;charset=utf-8;"
-    });
-
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "GC物流寄件分析_" +
-        $("startDate").value + "_" +
-        $("endDate").value + ".csv";
-
+    link.download = "GC物流寄件分析_" + $("startDate").value + "_" + $("endDate").value + ".csv";
     link.click();
     URL.revokeObjectURL(url);
 });
@@ -1022,8 +1126,26 @@ $("resetBtn").addEventListener("click", () => {
     renderDashboard();
 });
 
+$("refreshCloudBtn").addEventListener("click", () => {
+    loadCloudData();
+});
+
+$("authSubmitBtn").addEventListener("click", () => {
+    loadCloudData($("accessKeyInput").value);
+});
+
+$("accessKeyInput").addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+        loadCloudData($("accessKeyInput").value);
+    }
+});
+
 ["startDate", "endDate", "groupBy"].forEach(id => {
     $(id).addEventListener("change", renderDashboard);
+});
+
+window.addEventListener("DOMContentLoaded", () => {
+    loadCloudData();
 });
 
 </script>
