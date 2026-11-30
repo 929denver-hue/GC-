@@ -1,0 +1,1031 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GC 物流數據分析儀表板</title>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+<style>
+:root {
+    --gc: #236C4C;
+    --ibox: #008A43;
+    --seven: #E87519;
+    --hilife: #E60044;
+    --fami: #168BC5;
+    --hct: #263D80;
+    --total: #374151;
+    --background: #F1F5F3;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: #19372C;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    font-size: 15px;
+}
+
+.container {
+    max-width: 1400px;
+    margin: auto;
+    padding: 30px;
+}
+
+h1 { margin: 8px 0; font-size: 30px; }
+h2 { font-size: 19px; margin-top: 0; }
+
+.subtitle {
+    color: #718077;
+    font-size: 14px;
+}
+
+.panel {
+    background: white;
+    border: 1px solid #DCE5DF;
+    border-radius: 16px;
+    padding: 24px;
+    margin: 20px 0;
+}
+
+.upload {
+    border: 2px dashed #A9C6B5;
+    text-align: center;
+    padding: 30px;
+    background: #FAFCFB;
+    border-radius: 12px;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 20px;
+}
+
+input, select, button {
+    font: inherit;
+    padding: 10px 14px;
+    border: 1px solid #C9D8CF;
+    border-radius: 8px;
+    background: white;
+}
+
+button {
+    color: white;
+    background: var(--gc);
+    border: 0;
+    cursor: pointer;
+}
+
+button:hover { opacity: .85; }
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+}
+
+.kpi {
+    background: white;
+    padding: 24px;
+    border-radius: 14px;
+    border: 1px solid #DCE5DF;
+}
+
+.kpi-label {
+    color: #718077;
+    font-size: 14px;
+}
+
+.kpi-value {
+    font-size: 30px;
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.chart-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+}
+
+.chart-box {
+    position: relative;
+    height: 340px;
+}
+
+.table-wrap { overflow-x: auto; }
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+th, td {
+    padding: 14px 12px;
+    text-align: right;
+    border-bottom: 1px solid #E5EBE7;
+}
+
+th { background: #EDF4F0; }
+
+td:first-child, th:first-child {
+    text-align: left;
+}
+
+tbody tr:hover { background: #F7FAF8; }
+
+tfoot {
+    font-weight: bold;
+    background: #EDF4F0;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 16px 0;
+}
+
+.dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    margin-right: 6px;
+}
+
+.positive { color: #008A43; }
+.negative { color: #D63939; }
+.error { color: #B42318; }
+.note { font-size: 13px; color: #718077; }
+
+@media (max-width: 800px) {
+    .container { padding: 15px; }
+    .chart-grid { grid-template-columns: 1fr; }
+}
+
+@media print {
+    .upload, .controls, button { display: none; }
+    body { background: white; }
+    .panel { break-inside: avoid; }
+}
+</style>
+</head>
+
+<body>
+<main class="container">
+
+    <div class="subtitle">GC / OPERATIONS ANALYTICS</div>
+    <h1>GC 物流數據分析儀表板</h1>
+    <p class="subtitle">寄件趨勢・物流占比・營運分析</p>
+
+    <section class="panel">
+
+        <div class="upload">
+            <h2>上傳 Excel 物流資料</h2>
+            <p>請選擇 .xlsx 或 .xls 寄件明細檔案</p>
+            <input type="file" id="fileInput" accept=".xlsx,.xls">
+            <p id="fileName" class="subtitle">尚未上傳檔案</p>
+            <p id="error" class="error"></p>
+        </div>
+
+        <div class="controls">
+            <label>
+                起始日期
+                <input type="date" id="startDate">
+            </label>
+
+            <label>
+                結束日期
+                <input type="date" id="endDate">
+            </label>
+
+            <select id="groupBy">
+                <option value="week">每週分析</option>
+                <option value="month">每月分析</option>
+                <option value="day">每日分析</option>
+            </select>
+
+            <button id="resetBtn">全部期間</button>
+            <button id="exportBtn">匯出 CSV</button>
+            <button onclick="window.print()">列印報表</button>
+        </div>
+
+    </section>
+
+    <section class="kpi-grid">
+
+        <div class="kpi">
+            <div class="kpi-label">總寄件數</div>
+            <div class="kpi-value" id="totalCount">—</div>
+        </div>
+
+        <div class="kpi">
+            <div class="kpi-label">平均每週寄件數</div>
+            <div class="kpi-value" id="weeklyAverage">—</div>
+        </div>
+
+        <div class="kpi">
+            <div class="kpi-label">主要物流方式</div>
+            <div class="kpi-value" id="topMethod">—</div>
+        </div>
+
+        <div class="kpi">
+            <div class="kpi-label">最近完整週成長率</div>
+            <div class="kpi-value" id="growthRate">—</div>
+        </div>
+
+        <div class="kpi">
+            <div class="kpi-label">缺少物流單號</div>
+            <div class="kpi-value" id="missingCount">—</div>
+        </div>
+
+    </section>
+
+    <section class="panel">
+        <h2>營運分析摘要</h2>
+        <div id="summary">上傳 Excel 後自動產生分析結果。</div>
+    </section>
+
+    <div class="chart-grid">
+
+        <section class="panel">
+            <h2>各物流寄件趨勢</h2>
+            <div class="chart-box">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>物流使用占比</h2>
+            <div class="chart-box">
+                <canvas id="pieChart"></canvas>
+            </div>
+        </section>
+
+    </div>
+
+    <section class="panel">
+        <h2>物流寄件量比較</h2>
+        <div class="chart-box">
+            <canvas id="barChart"></canvas>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>物流寄件統計明細</h2>
+        <div class="legend" id="brandLegend"></div>
+        <div class="table-wrap" id="tableContainer"></div>
+
+        <p class="note">
+            ※ 每週以週一至週日為統計區間。
+            不完整週或月份不列入同期成長率比較。
+            相同物流方式及物流單號僅計算一次。
+        </p>
+    </section>
+
+    <p class="note">
+        Excel 資料於瀏覽器本機處理，
+        不會主動上傳至外部伺服器。
+    </p>
+
+</main>
+
+<script>
+
+/* ========================================
+   01. 物流品牌配色設定
+======================================== */
+
+const BRAND_COLORS = {
+    "i郵箱": "#008A43",
+    "7-11": "#E87519",
+    "萊爾富": "#E60044",
+    "全家": "#168BC5",
+    "新竹物流": "#263D80",
+    "總計": "#374151",
+    "其他": "#84919C"
+};
+
+const BRAND_ORDER = [
+    "i郵箱", "7-11", "萊爾富", "全家", "新竹物流"
+];
+
+function normalizeMethod(value) {
+    const name = String(value ?? "").trim();
+    const key = name.toUpperCase().replace(/\s/g, "");
+
+    if (/IBOX|郵箱|郵政/.test(key)) return "i郵箱";
+    if (/7-11|7-ELEVEN|711|交貨便|統一超商/.test(key)) return "7-11";
+    if (/HILIFE|HI-LIFE|萊爾富/.test(key)) return "萊爾富";
+    if (/FAMI|全家/.test(key)) return "全家";
+    if (/HCT|新竹物流/.test(key)) return "新竹物流";
+
+    return name || "其他";
+}
+
+function getColor(method) {
+    return BRAND_COLORS[method] || BRAND_COLORS["其他"];
+}
+
+
+/* ========================================
+   02. 基本工具
+======================================== */
+
+let rawData = [];
+let exportData = [];
+let duplicateCount = 0;
+let trendChart, pieChart, barChart;
+
+const $ = id => document.getElementById(id);
+const fmt = value => Number(value).toLocaleString("zh-TW");
+const sum = values => values.reduce((a, b) => a + b, 0);
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function parseDate(value) {
+
+    if (value === null || value === undefined || value === "") {
+        return null;
+    }
+
+    if (typeof value === "number") {
+        const d = XLSX.SSF.parse_date_code(value);
+        if (!d) return null;
+
+        return `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
+    }
+
+    if (value instanceof Date) {
+        if (isNaN(value)) return null;
+
+        return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+    }
+
+    const match = String(value).trim()
+        .match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+
+    if (!match) return null;
+
+    const result = `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+    const d = new Date(result + "T00:00:00Z");
+
+    if (isNaN(d) || d.toISOString().slice(0, 10) !== result) {
+        return null;
+    }
+
+    return result;
+}
+
+function addDays(value, days) {
+    const date = new Date(value + "T00:00:00Z");
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
+
+function getMonday(value) {
+    const date = new Date(value + "T00:00:00Z");
+    return addDays(value, -((date.getUTCDay() + 6) % 7));
+}
+
+function getPeriodKey(date, mode) {
+    if (mode === "day") return date;
+    if (mode === "month") return date.slice(0, 7) + "-01";
+    return getMonday(date);
+}
+
+function getPeriodEnd(key, mode) {
+    if (mode === "day") return key;
+    if (mode === "week") return addDays(key, 6);
+
+    const year = Number(key.slice(0, 4));
+    const month = Number(key.slice(5, 7));
+
+    return new Date(Date.UTC(year, month, 0))
+        .toISOString().slice(0, 10);
+}
+
+function periodLabel(key, mode) {
+    if (mode === "month") return key.slice(0, 7);
+    if (mode === "day") return key;
+
+    return key.slice(5).replace("-", "/") +
+        "～" + addDays(key, 6).slice(5).replace("-", "/");
+}
+
+
+/* ========================================
+   03. 讀取 Excel 逐筆物流資料
+======================================== */
+
+$("fileInput").addEventListener("change", async event => {
+
+    const file = event.target.files[0];
+    if (!file) return;
+
+    $("error").textContent = "";
+
+    try {
+
+        const buffer = await file.arrayBuffer();
+
+        const workbook = XLSX.read(buffer, {
+            type: "array",
+            cellDates: true
+        });
+
+        const required = [
+            "shipped_date",
+            "successful_sent_at",
+            "logistics_method",
+            "logistics_no",
+            "sent_time_source"
+        ];
+
+        let rows = null;
+
+        for (const sheetName of workbook.SheetNames) {
+
+            const data = XLSX.utils.sheet_to_json(
+                workbook.Sheets[sheetName],
+                { defval: "", raw: true }
+            );
+
+            if (data.length &&
+                required.every(field => field in data[0])) {
+                rows = data;
+                break;
+            }
+        }
+
+        if (!rows) {
+            throw new Error("找不到符合物流寄件明細欄位的工作表。");
+        }
+
+        const seen = new Set();
+        const parsed = [];
+        let duplicates = 0;
+
+        rows.forEach((row, index) => {
+
+            const date = parseDate(row.shipped_date);
+
+            if (!date) {
+                throw new Error(`第 ${index + 2} 列寄件日期格式錯誤。`);
+            }
+
+            const method = normalizeMethod(row.logistics_method);
+            const number = String(row.logistics_no ?? "").trim();
+
+            if (number) {
+                const uniqueKey = JSON.stringify([method, number]);
+
+                if (seen.has(uniqueKey)) {
+                    duplicates++;
+                    return;
+                }
+
+                seen.add(uniqueKey);
+            }
+
+            parsed.push({
+                date,
+                method,
+                number,
+                valid: Boolean(number)
+            });
+
+        });
+
+        if (!parsed.length) {
+            throw new Error("沒有可分析的寄件資料。");
+        }
+
+        rawData = parsed;
+        duplicateCount = duplicates;
+
+        $("fileName").textContent =
+            `${file.name}｜排除重複單號 ${fmt(duplicateCount)} 筆`;
+
+        resetDates();
+        renderDashboard();
+
+    } catch (error) {
+        $("error").textContent = error.message;
+    }
+});
+
+
+/* ========================================
+   04. 日期篩選及分組統計
+======================================== */
+
+function resetDates() {
+    if (!rawData.length) return;
+
+    const dates = rawData.map(row => row.date).sort();
+
+    $("startDate").value = dates[0];
+    $("endDate").value = dates[dates.length - 1];
+}
+
+function aggregate(rows, mode, methods, start, end) {
+
+    const map = new Map();
+
+    rows.forEach(row => {
+
+        const key = getPeriodKey(row.date, mode);
+
+        if (!map.has(key)) {
+            map.set(key, {
+                key,
+                end: getPeriodEnd(key, mode),
+                label: periodLabel(key, mode),
+                total: 0,
+                missing: 0,
+                counts: Object.fromEntries(
+                    methods.map(method => [method, 0])
+                )
+            });
+        }
+
+        const group = map.get(key);
+
+        if (row.valid) {
+            group.counts[row.method]++;
+            group.total++;
+        } else {
+            group.missing++;
+        }
+
+    });
+
+    return [...map.values()]
+        .sort((a, b) => a.key.localeCompare(b.key))
+        .map(group => ({
+            ...group,
+            full: group.key >= start && group.end <= end
+        }));
+}
+
+function calculateGrowth(current, previous) {
+
+    if (!previous || !previous.total ||
+        !current.full || !previous.full ||
+        addDays(previous.end, 1) !== current.key) {
+        return null;
+    }
+
+    return (current.total - previous.total) /
+        previous.total * 100;
+}
+
+function growthText(value) {
+    if (value === null) return "—";
+    return `${value > 0 ? "+" : ""}${value.toFixed(1)}%`;
+}
+
+
+/* ========================================
+   05. 更新儀表板
+======================================== */
+
+function renderDashboard() {
+
+    if (!rawData.length) return;
+
+    const start = $("startDate").value;
+    const end = $("endDate").value;
+    const mode = $("groupBy").value;
+
+    if (!start || !end || start > end) {
+        $("error").textContent = "請確認日期區間是否正確。";
+        return;
+    }
+
+    $("error").textContent = "";
+
+    const filtered = rawData.filter(
+        row => row.date >= start && row.date <= end
+    );
+
+    const found = [...new Set(filtered.map(row => row.method))];
+
+    const methods = [
+        ...BRAND_ORDER.filter(method => found.includes(method)),
+        ...found.filter(method => !BRAND_ORDER.includes(method))
+    ];
+
+    const valid = filtered.filter(row => row.valid);
+    const total = valid.length;
+    const missing = filtered.length - total;
+
+    const counts = Object.fromEntries(
+        methods.map(method => [method, 0])
+    );
+
+    valid.forEach(row => counts[row.method]++);
+
+    const ranking = [...methods].sort(
+        (a, b) => counts[b] - counts[a]
+    );
+
+    const top = total ? ranking[0] : null;
+
+    // 最後一天可能尚未結算，完整週分析保守排除
+    const weekly = aggregate(
+        filtered, "week", methods, start, end
+    );
+
+    const fullWeeks = weekly.filter(
+        group => group.full && group.end < end
+    );
+
+    const weeklyAverage = fullWeeks.length
+        ? Math.round(sum(fullWeeks.map(group => group.total)) / fullWeeks.length)
+        : null;
+
+    const latestWeek = fullWeeks[fullWeeks.length - 1];
+    const previousWeek = fullWeeks[fullWeeks.length - 2];
+
+    const growth = latestWeek
+        ? calculateGrowth(latestWeek, previousWeek)
+        : null;
+
+    $("totalCount").textContent = fmt(total) + " 件";
+    $("missingCount").textContent = fmt(missing) + " 筆";
+
+    $("weeklyAverage").textContent =
+        weeklyAverage === null ? "—" : fmt(weeklyAverage) + " 件";
+
+    $("topMethod").textContent = top || "—";
+    $("topMethod").style.color = top ? getColor(top) : "#374151";
+
+    $("growthRate").textContent = growthText(growth);
+    $("growthRate").style.color =
+        growth === null ? "#374151" :
+        growth >= 0 ? "#008A43" : "#D63939";
+
+    let summary = `${start} 至 ${end}，共完成 ${fmt(total)} 件寄件。`;
+
+    if (top) {
+        summary += `主要物流方式為 ${top}，共 ${fmt(counts[top])} 件，占 ${(counts[top] / total * 100).toFixed(1)}%。`;
+    }
+
+    if (growth !== null) {
+        summary += `最近完整週寄件量為 ${fmt(latestWeek.total)} 件，較前週${growth >= 0 ? "增加" : "減少"} ${Math.abs(growth).toFixed(1)}%。`;
+    } else {
+        summary += "目前沒有足夠的相鄰完整週資料可比較。";
+    }
+
+    if (missing) {
+        summary += `另有 ${fmt(missing)} 筆缺少物流單號，未納入寄件合計。`;
+    }
+
+    $("summary").textContent = summary;
+
+    const groups = aggregate(
+        filtered, mode, methods, start, end
+    );
+
+    // 保守標記資料最後一期，避免尚未結算造成誤判
+    groups.forEach(group => {
+        if (group.end === end) group.full = false;
+    });
+
+    renderCharts(groups, methods, counts);
+    renderTable(groups, methods, counts, total, missing);
+}
+
+
+/* ========================================
+   06. 品牌配色圖表
+======================================== */
+
+function renderCharts(groups, methods, counts) {
+
+    if (trendChart) trendChart.destroy();
+    if (pieChart) pieChart.destroy();
+    if (barChart) barChart.destroy();
+
+    const labels = groups.map(
+        group => group.label + (group.full ? "" : "*")
+    );
+
+    const colors = methods.map(getColor);
+
+    // 各物流寄件趨勢折線圖
+    trendChart = new Chart($("trendChart"), {
+        type: "line",
+        data: {
+            labels,
+            datasets: [
+                ...methods.map(method => ({
+                    label: method,
+                    data: groups.map(group => group.counts[method]),
+                    borderColor: getColor(method),
+                    backgroundColor: getColor(method),
+                    borderWidth: 3,
+                    pointRadius: 4,
+                    tension: 0.25
+                })),
+                {
+                    label: "總寄件數",
+                    data: groups.map(group => group.total),
+                    borderColor: BRAND_COLORS["總計"],
+                    backgroundColor: BRAND_COLORS["總計"],
+                    borderDash: [6, 4],
+                    borderWidth: 2,
+                    tension: 0.25
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: "index",
+                intersect: false
+            },
+            scales: {
+                y: { beginAtZero: true }
+            },
+            plugins: {
+                legend: { position: "bottom" }
+            }
+        }
+    });
+
+    // 物流使用占比圓環圖
+    pieChart = new Chart($("pieChart"), {
+        type: "doughnut",
+        data: {
+            labels: methods,
+            datasets: [{
+                data: methods.map(method => counts[method]),
+                backgroundColor: colors,
+                borderColor: "#FFFFFF",
+                borderWidth: 3,
+                hoverOffset: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "65%",
+            plugins: {
+                legend: { position: "bottom" },
+                tooltip: {
+                    callbacks: {
+                        label: context => {
+                            const total = sum(context.dataset.data);
+                            const percent = total
+                                ? context.raw / total * 100 : 0;
+
+                            return `${context.label}：${fmt(context.raw)} 件（${percent.toFixed(1)}%）`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // 各期物流堆疊長條圖
+    barChart = new Chart($("barChart"), {
+        type: "bar",
+        data: {
+            labels,
+            datasets: methods.map(method => ({
+                label: method,
+                data: groups.map(group => group.counts[method]),
+                backgroundColor: getColor(method),
+                borderRadius: 3
+            }))
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: { stacked: true },
+                y: {
+                    stacked: true,
+                    beginAtZero: true
+                }
+            },
+            plugins: {
+                legend: { position: "bottom" }
+            }
+        }
+    });
+}
+
+
+/* ========================================
+   07. 統計表及品牌色欄位
+======================================== */
+
+function renderTable(groups, methods, counts, total, missing) {
+
+    $("brandLegend").innerHTML = methods.map(method => `
+        <span>
+            <i class="dot" style="background:${getColor(method)}"></i>
+            ${escapeHTML(method)}
+        </span>
+    `).join("");
+
+    const headers = [
+        "統計區間",
+        "完整期間",
+        ...methods,
+        "寄件合計",
+        "缺少單號",
+        "成長率"
+    ];
+
+    exportData = [headers];
+
+    let html = `
+        <table>
+        <thead>
+            <tr>
+                <th>統計區間</th>
+                <th>完整期間</th>
+                ${methods.map(method => `
+                    <th style="
+                        color:${getColor(method)};
+                        border-top:4px solid ${getColor(method)}
+                    ">
+                        ${escapeHTML(method)}
+                    </th>
+                `).join("")}
+                <th>寄件合計</th>
+                <th>缺少單號</th>
+                <th>成長率</th>
+            </tr>
+        </thead>
+        <tbody>
+    `;
+
+    groups.forEach((group, index) => {
+
+        const growth = calculateGrowth(group, groups[index - 1]);
+        const label = `${group.key} ～ ${group.end}`;
+
+        html += `
+            <tr>
+                <td>${label}</td>
+                <td>${group.full ? "是" : "否"}</td>
+
+                ${methods.map(method => `
+                    <td style="color:${getColor(method)}">
+                        ${fmt(group.counts[method])}
+                    </td>
+                `).join("")}
+
+                <td><strong>${fmt(group.total)}</strong></td>
+                <td>${fmt(group.missing)}</td>
+
+                <td class="${growth === null ? "" : growth >= 0 ? "positive" : "negative"}">
+                    ${growthText(growth)}
+                </td>
+            </tr>
+        `;
+
+        exportData.push([
+            label,
+            group.full ? "是" : "否",
+            ...methods.map(method => group.counts[method]),
+            group.total,
+            group.missing,
+            growthText(growth)
+        ]);
+    });
+
+    html += `
+        </tbody>
+        <tfoot>
+            <tr>
+                <td>總計</td>
+                <td></td>
+
+                ${methods.map(method => `
+                    <td style="color:${getColor(method)}">
+                        ${fmt(counts[method])}
+                    </td>
+                `).join("")}
+
+                <td>${fmt(total)}</td>
+                <td>${fmt(missing)}</td>
+                <td>—</td>
+            </tr>
+            <tr>
+                <td>物流使用占比</td>
+                <td></td>
+
+                ${methods.map(method => `
+                    <td style="color:${getColor(method)}">
+                        ${total ? (counts[method] / total * 100).toFixed(1) : "0.0"}%
+                    </td>
+                `).join("")}
+
+                <td>${total ? "100%" : "0%"}</td>
+                <td>—</td>
+                <td>—</td>
+            </tr>
+        </tfoot>
+        </table>
+    `;
+
+    exportData.push([
+        "總計", "",
+        ...methods.map(method => counts[method]),
+        total, missing, ""
+    ]);
+
+    exportData.push([
+        "物流使用占比", "",
+        ...methods.map(method =>
+            total ? (counts[method] / total * 100).toFixed(1) + "%" : "0%"
+        ),
+        total ? "100%" : "0%", "", ""
+    ]);
+
+    $("tableContainer").innerHTML = html;
+}
+
+
+/* ========================================
+   08. CSV 匯出及操作事件
+======================================== */
+
+$("exportBtn").addEventListener("click", () => {
+
+    if (!exportData.length) {
+        alert("請先上傳 Excel 資料。");
+        return;
+    }
+
+    const csv = "\uFEFF" + exportData.map(row =>
+        row.map(value => {
+
+            let text = String(value);
+
+            // 避免試算表將文字內容執行為公式
+            if (typeof value === "string" &&
+                /^[=+\-@\t\r]/.test(text) &&
+                !/^[+-]?\d+(\.\d+)?%$/.test(text)) {
+                text = "'" + text;
+            }
+
+            return '"' + text.replace(/"/g, '""') + '"';
+
+        }).join(",")
+    ).join("\r\n");
+
+    const blob = new Blob([csv], {
+        type: "text/csv;charset=utf-8;"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "GC物流寄件分析_" +
+        $("startDate").value + "_" +
+        $("endDate").value + ".csv";
+
+    link.click();
+    URL.revokeObjectURL(url);
+});
+
+$("resetBtn").addEventListener("click", () => {
+    resetDates();
+    renderDashboard();
+});
+
+["startDate", "endDate", "groupBy"].forEach(id => {
+    $(id).addEventListener("change", renderDashboard);
+});
+
+</script>
+</body>
+</html>
