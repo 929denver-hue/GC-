@@ -289,6 +289,11 @@ tfoot {
                 <option value="day">每日分析</option>
             </select>
 
+            <label>
+                資料完整截至日
+                <input type="date" id="completeThroughInput">
+            </label>
+
             <button id="resetBtn">全部期間</button>
             <button id="exportBtn">匯出 CSV</button>
             <button onclick="window.print()">列印報表</button>
@@ -368,9 +373,10 @@ tfoot {
         <div class="legend" id="brandLegend"></div>
         <div class="table-wrap" id="tableContainer"></div>
 
+        <p class="note" id="coverageNote"></p>
         <p class="note">
             ※ 每週以週一至週日為統計區間。
-            不完整週、月份或涵蓋資料最新一日之區間不列入同期成長率比較。
+            不完整期間不列入成長率比較；完整期間無寄件紀錄以 0 件計（假設來源連續完整）。
             相同物流方式及物流單號僅計算一次。
         </p>
     </section>
@@ -409,11 +415,20 @@ const BRAND_ORDER = [
 ];
 
 function normalizeMethod(value) {
+    // 防呆：若 Excel 將「7-11」自動轉為 7 月 11 日的日期序號或日期物件，直接救回
+    if (typeof value === "number" && typeof XLSX !== "undefined") {
+        const d = XLSX.SSF.parse_date_code(value);
+        if (d && d.m === 7 && d.d === 11) return "7-11";
+    }
+    if (value instanceof Date && !isNaN(value)) {
+        if (value.getMonth() === 6 && value.getDate() === 11) return "7-11";
+    }
+
     const name = String(value ?? "").trim();
     const key = name.toUpperCase().replace(/\s/g, "");
 
     if (/IBOX|郵箱|郵政/.test(key)) return "i郵箱";
-    if (/7-11|7-ELEVEN|711|交貨便|統一超商/.test(key)) return "7-11";
+    if (/7-11|7\/11|7月11日|7-ELEVEN|711|交貨便|統一超商/.test(key)) return "7-11";
     if (/HILIFE|HI-LIFE|萊爾富/.test(key)) return "萊爾富";
     if (/FAMI|全家/.test(key)) return "全家";
     if (/HCT|新竹物流/.test(key)) return "新竹物流";
@@ -430,17 +445,47 @@ function getColor(method) {
 02. 基本工具與狀態
 ======================================== */
 
+const $ = id => document.getElementById(id);
+const fmt = value => Number(value).toLocaleString("zh-TW");
+const sum = values => values.reduce((a, b) => a + b, 0);
+const earlier = (a, b) => (a < b ? a : b);
+const later = (a, b) => (a > b ? a : b);
+
 // rawData 格式：[{ date: "YYYY-MM-DD", method: "7-11", validCount: 12, missingCount: 0 }]
 let rawData = [];
 let exportData = [];
 let duplicateCount = 0;
+let minDate = "";
 let maxDate = "";
+let confirmedThrough = "";
 let currentAccessKey = new URLSearchParams(window.location.search).get("key") || "";
 let trendChart, pieChart, barChart;
 
-const $ = id => document.getElementById(id);
-const fmt = value => Number(value).toLocaleString("zh-TW");
-const sum = values => values.reduce((a, b) => a + b, 0);
+function taipeiToday() {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
+    const p = Object.fromEntries(parts.map(x => [x.type, x.value]));
+    return `${p.year}-${p.month}-${p.day}`;
+}
+
+function completeThrough() {
+    const explicit = $("completeThroughInput").value;
+    return earlier(explicit || addDays(maxDate, -1), addDays(taipeiToday(), -1));
+}
+
+function initCoverage(declared) {
+    const dates = rawData.map(row => row.date).sort();
+    minDate = dates[0];
+    maxDate = dates[dates.length - 1];
+    confirmedThrough = parseDate(declared) || "";
+    const maxAllowed = addDays(taipeiToday(), -1);
+    $("completeThroughInput").max = maxAllowed;
+    $("completeThroughInput").value = confirmedThrough ? earlier(confirmedThrough, maxAllowed) : "";
+}
 
 function setStatus(type, text) {
     const dot = $("statusDot");
@@ -514,14 +559,6 @@ function getPeriodEnd(key, mode) {
     return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 }
 
-function periodLabel(key, mode) {
-    if (mode === "month") return key.slice(0, 7);
-    if (mode === "day") return key;
-
-    return key.slice(5).replace("-", "/") +
-        "～" + addDays(key, 6).slice(5).replace("-", "/");
-}
-
 
 /* ========================================
 03A. 從 Google Sheets (Apps Script) 載入雲端資料
@@ -572,23 +609,24 @@ async function loadCloudData(customKey) {
         }
 
         rawData = payload.records.map(item => ({
-            date: item.date,
+            date: parseDate(item.date),
             method: normalizeMethod(item.method),
             validCount: Number(item.validCount) || 0,
             missingCount: Number(item.missingCount) || 0
         }));
 
+        if (rawData.some(row => !row.date)) {
+            throw new Error("雲端資料含無效日期。");
+        }
+
         duplicateCount = Number(payload.duplicateCount) || 0;
-        maxDate = payload.maxDate || rawData.reduce(
-            (latest, row) => (row.date > latest ? row.date : latest),
-            rawData[0].date
-        );
 
         setStatus(
             "online",
             `雲端同步：${payload.sourceName}｜最後更新 ${payload.updatedAt}｜排除重複單號 ${fmt(duplicateCount)} 筆`
         );
 
+        initCoverage(payload.completeThrough);
         resetDates();
         renderDashboard();
 
@@ -691,16 +729,13 @@ $("fileInput").addEventListener("change", async event => {
 
         rawData = parsed;
         duplicateCount = duplicates;
-        maxDate = rawData.reduce(
-            (latest, row) => (row.date > latest ? row.date : latest),
-            rawData[0].date
-        );
 
         setStatus(
             "online",
             `本機檔案：${file.name}｜排除重複單號 ${fmt(duplicateCount)} 筆`
         );
 
+        initCoverage("");
         resetDates();
         renderDashboard();
 
@@ -718,40 +753,52 @@ $("fileInput").addEventListener("change", async event => {
 function resetDates() {
     if (!rawData.length) return;
 
-    const dates = rawData.map(row => row.date).sort();
-    $("startDate").value = dates[0];
-    $("endDate").value = dates[dates.length - 1];
+    $("startDate").value = minDate;
+    $("endDate").value = later(maxDate, completeThrough());
 }
 
 function aggregate(rows, mode, methods, start, end) {
     const map = new Map();
+    const cutoff = completeThrough();
+    const observedEnd = later(maxDate, cutoff);
+    const actualStart = later(start, minDate);
+    const actualEnd = earlier(end, observedEnd);
+
+    if (actualStart > actualEnd) return [];
+
+    for (let key = getPeriodKey(actualStart, mode); key <= actualEnd;) {
+        const periodEnd = getPeriodEnd(key, mode);
+        const from = later(key, actualStart);
+        const to = earlier(periodEnd, actualEnd);
+        const days = Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+        const periodDays = Math.round((Date.parse(periodEnd) - Date.parse(key)) / 86400000) + 1;
+        const full = from === key && to === periodEnd && periodEnd <= cutoff;
+
+        map.set(key, {
+            key,
+            end: periodEnd,
+            from,
+            to,
+            days,
+            periodDays,
+            full,
+            label: from === to ? from : `${from}～${to}`,
+            total: 0,
+            missing: 0,
+            counts: Object.fromEntries(methods.map(method => [method, 0]))
+        });
+        key = addDays(periodEnd, 1);
+    }
 
     rows.forEach(row => {
-        const key = getPeriodKey(row.date, mode);
-
-        if (!map.has(key)) {
-            map.set(key, {
-                key,
-                end: getPeriodEnd(key, mode),
-                label: periodLabel(key, mode),
-                total: 0,
-                missing: 0,
-                counts: Object.fromEntries(methods.map(method => [method, 0]))
-            });
-        }
-
-        const group = map.get(key);
+        const group = map.get(getPeriodKey(row.date, mode));
+        if (!group) return;
         group.counts[row.method] += row.validCount;
         group.total += row.validCount;
         group.missing += row.missingCount;
     });
 
-    return [...map.values()]
-        .sort((a, b) => a.key.localeCompare(b.key))
-        .map(group => ({
-            ...group,
-            full: group.key >= start && group.end <= end
-        }));
+    return [...map.values()];
 }
 
 function calculateGrowth(current, previous) {
@@ -808,7 +855,7 @@ function renderDashboard() {
     const top = total ? ranking[0] : null;
 
     const weekly = aggregate(filtered, "week", methods, start, end);
-    const fullWeeks = weekly.filter(group => group.full && group.end < maxDate);
+    const fullWeeks = weekly.filter(group => group.full);
 
     const weeklyAverage = fullWeeks.length
         ? Math.round(sum(fullWeeks.map(group => group.total)) / fullWeeks.length)
@@ -837,7 +884,7 @@ function renderDashboard() {
     }
 
     if (growth !== null) {
-        summary += `最近完整週寄件量為 ${fmt(latestWeek.total)} 件，較前週${growth >= 0 ? "增加" : "減少"} ${Math.abs(growth).toFixed(1)}%。`;
+        summary += `最近完整週（${latestWeek.from}～${latestWeek.to}）寄件量為 ${fmt(latestWeek.total)} 件，較前週${growth >= 0 ? "增加" : "減少"} ${Math.abs(growth).toFixed(1)}%。`;
     } else {
         summary += "目前沒有足夠的相鄰完整週資料可比較。";
     }
@@ -849,9 +896,7 @@ function renderDashboard() {
     $("summary").textContent = summary;
 
     const groups = aggregate(filtered, mode, methods, start, end);
-    groups.forEach(group => {
-        if (group.end >= maxDate) group.full = false;
-    });
+    $("coverageNote").textContent = `資料完整截至日：${completeThrough()}（${$("completeThroughInput").value ? "已指定" : "保守推估：最新紀錄前一日，且不晚於台北昨日"}）。涵蓋天數為統計日期跨度，非逐日資料完整性驗證。`;
 
     renderCharts(groups, methods, counts);
     renderTable(groups, methods, counts, total, missing);
@@ -973,6 +1018,7 @@ function renderTable(groups, methods, counts, total, missing) {
 
     const headers = [
         "統計區間",
+        "涵蓋天數",
         "完整期間",
         ...methods,
         "寄件合計",
@@ -987,6 +1033,7 @@ function renderTable(groups, methods, counts, total, missing) {
         <thead>
             <tr>
                 <th>統計區間</th>
+                <th>涵蓋天數</th>
                 <th>完整期間</th>
                 ${methods.map(method => `
                     <th style="
@@ -1006,12 +1053,15 @@ function renderTable(groups, methods, counts, total, missing) {
 
     groups.forEach((group, index) => {
         const growth = calculateGrowth(group, groups[index - 1]);
-        const label = `${group.key} ～ ${group.end}`;
+        const label = group.label;
+        const coverage = `${group.days} / ${group.periodDays} 天`;
+        const status = group.full ? "完整" : group.days < group.periodDays ? "區間不足" : "尚未確認完整";
 
         html += `
             <tr>
                 <td>${label}</td>
-                <td>${group.full ? "是" : "否"}</td>
+                <td>${coverage}</td>
+                <td>${status}</td>
 
                 ${methods.map(method => `
                     <td style="color:${getColor(method)}">
@@ -1030,7 +1080,8 @@ function renderTable(groups, methods, counts, total, missing) {
 
         exportData.push([
             label,
-            group.full ? "是" : "否",
+            coverage,
+            status,
             ...methods.map(method => group.counts[method]),
             group.total,
             group.missing,
@@ -1044,6 +1095,7 @@ function renderTable(groups, methods, counts, total, missing) {
             <tr>
                 <td>總計</td>
                 <td></td>
+                <td></td>
                 ${methods.map(method => `
                     <td style="color:${getColor(method)}">
                         ${fmt(counts[method])}
@@ -1055,6 +1107,7 @@ function renderTable(groups, methods, counts, total, missing) {
             </tr>
             <tr>
                 <td>物流使用占比</td>
+                <td></td>
                 <td></td>
                 ${methods.map(method => `
                     <td style="color:${getColor(method)}">
@@ -1070,13 +1123,13 @@ function renderTable(groups, methods, counts, total, missing) {
     `;
 
     exportData.push([
-        "總計", "",
+        "總計", "", "",
         ...methods.map(method => counts[method]),
         total, missing, ""
     ]);
 
     exportData.push([
-        "物流使用占比", "",
+        "物流使用占比", "", "",
         ...methods.map(method =>
             total ? (counts[method] / total * 100).toFixed(1) + "%" : "0%"
         ),
@@ -1140,7 +1193,7 @@ $("accessKeyInput").addEventListener("keydown", event => {
     }
 });
 
-["startDate", "endDate", "groupBy"].forEach(id => {
+["startDate", "endDate", "groupBy", "completeThroughInput"].forEach(id => {
     $(id).addEventListener("change", renderDashboard);
 });
 
