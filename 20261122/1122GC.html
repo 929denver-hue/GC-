@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2026 GC贈物節｜幸運咖啡抽獎</title>
+<style>
+*{box-sizing:border-box}
+:root{--blue:#06478e;--gold:#ffc51d;--cream:#fffcf3;--ink:#123c70}
+body{margin:0;background:#f5f6f8;color:var(--ink);font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
+button{font:inherit;cursor:pointer;border:0;font-weight:700;transition:.2s}
+button:hover:not(:disabled){transform:translateY(-2px)}
+button:disabled{opacity:.4;cursor:not-allowed}
+header{background:white;padding:16px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;border-bottom:1px solid #e3e8ef}
+.brand{font-weight:900;font-size:20px;color:var(--blue)}
+.brand b{background:var(--blue);color:white;padding:7px 11px;border-radius:9px;margin-right:8px;font-style:italic}
+nav{display:flex;gap:7px;flex-wrap:wrap}
+.small{background:white;border:1px solid #d6e0ec;color:var(--blue);border-radius:9px;padding:9px 13px;font-size:13px}
+main{max-width:1180px;margin:auto;padding:20px}
+.hero{position:relative;background:var(--cream);border-radius:19px;overflow:hidden;box-shadow:0 4px 14px #0a3a730a}
+.hero img{width:100%;display:block}
+#fallback{padding:32px 20px 28px;text-align:center;position:relative;overflow:hidden;border-bottom:16px solid var(--blue);background:radial-gradient(circle at 80% 20%,#fff3ce,transparent 40%),#fffdf5}
+#fallback h1{font-size:clamp(42px,7vw,82px);margin:9px 0;color:var(--blue);font-style:italic;font-weight:1000;text-shadow:4px 5px 0 #ffc51d;letter-spacing:-3px}
+.slogan{font-size:clamp(19px,3.5vw,37px);font-weight:900;letter-spacing:2px;transform:rotate(-2deg)}
+.slogan em{color:#eea300;font-style:normal}
+.date{font-size:19px;letter-spacing:3px;font-weight:900}
+.prize{background:#ffcb2b;color:#073c78;display:inline-block;padding:9px 23px;border-radius:40px;font-size:16px;font-weight:900;margin-top:11px}
+.decor{position:absolute;font-size:85px;top:30%;transform:rotate(-15deg)}
+.ribbon{color:white;background:var(--blue);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 22px;flex-wrap:wrap;font-size:14px;font-weight:bold}
+.ribbon b{color:#ffdc66}
+.ribbon a{color:white;text-decoration:none;font-size:13px}
+.steps{display:flex;align-items:center;justify-content:center;gap:13px;margin:23px 0}
+.step{font-size:14px;color:#8b9bb0;font-weight:bold;display:flex;gap:7px;align-items:center}
+.step i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e3e8ef;font-style:normal}
+.active{color:var(--blue)}
+.active i{background:var(--blue);color:white}
+.line{height:1px;width:50px;background:#cbd5e3}
+.panel{background:white;border:1px solid #e4e9f0;border-radius:20px;padding:26px;margin-bottom:16px;box-shadow:0 5px 18px #0d3d7205}
+h2{font-size:22px;margin:0 0 7px;letter-spacing:.5px}
+p{margin:6px 0;font-size:14px;color:#687c96;line-height:1.8}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.actions{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}
+.primary{background:var(--blue);color:white;padding:14px 25px;border-radius:12px}
+.secondary{background:#eaf2fc;color:var(--blue);padding:13px 18px;border-radius:12px;font-size:14px}
+.gold{background:var(--gold);color:#073c78;font-size:22px;padding:17px 45px;border-radius:14px;box-shadow:0 5px 0 #dca600;min-width:230px}
+.link{background:none;color:var(--blue);text-decoration:underline;font-size:14px}
+.drop{border:2px dashed #afc5df;background:#f6faff;text-align:center;padding:26px 12px;border-radius:16px;margin-top:18px;cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--blue);background:#eaf4ff}
+.drop strong{display:block;font-size:18px;margin:8px 0}
+.note{padding:13px 16px;background:#fff8df;border-radius:12px;color:#826011;font-size:13px;line-height:1.8;margin-top:17px}
+.center{text-align:center}
+#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:19px 0}
+.stat{background:#f2f7fd;border-radius:15px;padding:21px 8px;text-align:center}
+.stat b{display:block;font:900 clamp(25px,3.8vw,40px) Arial;color:var(--blue);margin-bottom:7px}
+.stat span{font-size:13px;color:#657d9b}
+.stat.special{background:#fff5d3}
+.stat.special b{color:#bf8000}
+.badge{display:inline-block;background:#e5f5ed;color:#167248;border-radius:30px;padding:8px 15px;font-size:13px;font-weight:bold}
+#demoFlag{background:#ffca28;color:#173f72;text-align:center;font-size:14px;font-weight:900;padding:11px;letter-spacing:2px}
+#clock{font-size:13px;color:#7086a0}
+#count{font:900 110px Arial;color:var(--blue);text-shadow:5px 5px 0 #ffcb25;margin:12px}
+#rolling{font-size:24px;color:#7490ae;letter-spacing:4px}
+#stage{padding:32px 18px}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:20px 0}
+.winner{background:#f2f7fc;padding:13px 5px;border-radius:10px;text-align:center;color:var(--blue);font:700 17px Arial}
+.winner small{display:block;font-size:11px;color:#829bb7;margin-bottom:5px}
+.winner span{display:block;font:12px "Microsoft JhengHei";color:#6580a1;margin-top:5px}
+#success{font-size:30px;letter-spacing:1px;margin-top:13px;color:var(--blue)}
+#summary{font-size:14px;line-height:1.9;color:#587292;overflow-wrap:anywhere}
+#errors{padding:14px;border-radius:10px;background:#fff0ec;color:#ae3022;font-size:14px;margin-top:12px}
+textarea{width:100%;min-height:140px;border:1px solid #c9d7e7;border-radius:12px;padding:13px;margin:12px 0;font:14px monospace}
+details{font-size:14px;color:#56708e;line-height:1.9}
+summary{font-weight:bold;color:var(--blue);cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:13px 0}
+th,td{padding:10px;border:1px solid #e0e7ef;text-align:left}
+th{background:#eaf2fc}
+footer{text-align:center;font-size:12px;color:#8495a9;line-height:1.9;padding:10px 14px 28px}
+.confetti{position:fixed;top:-20px;width:9px;height:16px;pointer-events:none;z-index:90;animation:fall 3.8s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(800deg)}}
+[hidden]{display:none!important}
+@media(max-width:680px){
+main{padding:11px}.panel{padding:17px}.decor{display:none}.steps{gap:7px}.line{width:15px}.step{font-size:12px;gap:4px}.step i{width:23px;height:23px}#stats{grid-template-columns:repeat(2,1fr)}#grid{grid-template-columns:repeat(3,1fr)}.winner{font-size:14px}.ribbon{font-size:12px;padding:12px 15px}.brand{font-size:17px}.small{font-size:12px;padding:8px}.prize{font-size:13px}#fallback{padding:25px 8px}.slogan{letter-spacing:0}.gold{font-size:19px}.tablewrap{overflow:auto}
+}
+@media(min-width:800px) and (max-height:850px){
+body.record .hero{max-width:740px;margin:auto}
+body.record .steps{margin:12px 0}
+body.record .panel{padding:18px}
+body.record .stat{padding:12px 8px}
+}
+body.record .admin,body.record #rules,body.record footer{display:none}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><b>GC</b>2026 贈物節｜抽獎中心</div>
+<nav>
+<button class="small admin" onclick="$('bannerFile').click()">更換主視覺</button>
+<button class="small admin" onclick="downloadApp()">↓ 下載 index.html</button>
+<button class="small" id="recordButton" onclick="recordMode()">⛶ 錄影模式</button>
+</nav>
+<input type="file" id="bannerFile" accept="image/png,image/jpeg,image/webp" hidden>
+</header>
+<div id="demoFlag" hidden>模擬試抽｜本次結果不具正式中獎資格</div>
+<main>
+<section class="hero">
+<img id="banner" alt="GC贈物節主視覺" hidden>
+<div id="fallback">
+<span class="decor" style="left:5%">🎁</span>
+<span class="decor" style="right:5%;transform:rotate(12deg)">☕</span>
+<div class="slogan">送物斷捨離　<em>免費</em>喝咖啡</div>
+<h1>GC贈物節</h1>
+<div class="date">11/22 — 12/24</div>
+<div class="prize">CITY CAFE 中杯熱美式 × 500 杯</div>
+</div>
+<div class="ribbon">
+<span>2026【GC贈物節】送物斷捨離！<b>限量7-ELEVEN咖啡請你喝！</b></span>
+<a href="https://m.give-circle.com/story/22516?VNK=38a7fa47" target="_blank" rel="noopener noreferrer">活動辦法 ↗</a>
+</div>
+</section>
+<div class="steps">
+<div class="step active" id="s1"><i>1</i>匯入名單</div><div class="line"></div>
+<div class="step" id="s2"><i>2</i>資格確認</div><div class="line"></div>
+<div class="step" id="s3"><i>3</i>幸運揭曉</div>
+</div>
+<section class="panel" id="upload">
+<div class="row">
+<div><h2>匯入抽獎資料</h2><p>一筆成功取件單號，贈送者與獲贈者各獲得一次機會。</p></div>
+<button class="secondary" onclick="template()">↓ 下載 CSV 範本</button>
+</div>
+<div class="drop" id="drop" role="button" tabindex="0" onclick="$('file').click()" onkeydown="if(event.key==='Enter')$('file').click()">
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="#06478e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+<rect x="7" y="4" width="34" height="40" rx="6" fill="#e4efff"/>
+<path d="M24 32V14M16 22L24 14L32 22M15 36H33"/>
+</svg>
+<strong>點選或拖曳名單至此</strong>
+<p>CSV UTF-8、TSV、TXT，或直接從 Excel 複製貼上</p>
+<button class="primary" style="margin-top:8px" onclick="event.stopPropagation();$('file').click()">選擇名單檔案</button>
+</div>
+<input type="file" id="file" accept=".csv,.tsv,.txt" hidden>
+<div class="actions">
+<button class="secondary" onclick="$('paste').hidden=!$('paste').hidden">從 Excel 貼上資料</button>
+<button class="link" onclick="demo()">使用模擬資料試抽 →</button>
+</div>
+<div id="paste" hidden>
+<textarea id="raw" placeholder="請連同欄位名稱一起貼上"></textarea>
+<button class="primary" onclick="loadData($('raw').value,false)">確認匯入</button>
+</div>
+<div id="errors" hidden></div>
+<div class="note">請先依活動期間篩選資料。系統會再檢查指定物流、取件狀態及重複單號。名單只在目前瀏覽器內處理。</div>
+</section>
+<section class="panel" id="ready" hidden>
+<div class="row"><h2>抽獎資格統計</h2><span id="clock"></span></div>
+<div id="stats">
+<div class="stat"><b id="packages">0</b><span>符合資格包裹</span></div>
+<div class="stat"><b id="tickets">0</b><span>總抽獎機會</span></div>
+<div class="stat"><b id="members">0</b><span>不重複會員</span></div>
+<div class="stat special"><b>500</b><span>幸運得主</span></div>
+</div>
+<div class="center">
+<div id="status" class="badge"></div>
+<p id="excluded"></p>
+<p id="hash" style="font-family:monospace;overflow-wrap:anywhere"></p>
+<p>贈送者、獲贈者皆可參加，累積機會，每位會員限中獎一次。</p>
+<div class="note">請確認統計數字，並開啟螢幕錄影後再抽獎。<br>錄影模式會隱藏管理按鈕，請另外啟動電腦的錄影功能。</div>
+<div class="actions">
+<button class="secondary" onclick="reset()">重新匯入</button>
+<button class="gold" id="start" onclick="startDraw()">開始抽獎</button>
+</div>
+</div>
+</section>
+<section class="panel center" id="stage" hidden>
+<div class="prize">CITY CAFE 中杯熱美式</div>
+<h2 style="margin-top:20px">500 位幸運得主即將揭曉</h2>
+<div id="count">5</div>
+<div id="rolling">GC ••••</div>
+<p>感謝每一位讓好物繼續旅行的你！</p>
+</section>
+<section id="results" class="panel center" hidden>
+<div class="badge" id="locked"></div>
+<h2 id="success">恭喜 500 位幸運得主！</h2>
+<p id="summary"></p>
+<div class="actions">
+<button class="primary" onclick="exportList(false)">↓ 完整中獎名單</button>
+<button class="secondary" onclick="exportList(true)">↓ 公告遮蔽版</button>
+<button class="secondary" onclick="exportLog()">↓ 抽獎紀錄</button>
+</div>
+<div class="note">請於關閉網頁前下載紀錄。完整名單與紀錄包含會員資料，僅供內部使用。</div>
+<div class="row" style="margin-top:23px">
+<strong>幸運得主名單</strong>
+<button class="small" id="auto" onclick="toggleAuto()">▷ 自動輪播</button>
+</div>
+<div id="grid"></div>
+<div class="actions">
+<button class="small" id="prev" onclick="showPage(page-1)">上一頁</button>
+<span id="pageInfo"></span>
+<button class="small" id="next" onclick="showPage(page+1)">下一頁</button>
+</div>
+<button id="demoBack" class="link" style="margin-top:20px" hidden onclick="reset()">結束試抽，返回正式抽獎</button>
+</section>
+<section id="rules" class="panel">
+<details>
+<summary>查看名單格式及資格判斷方式</summary>
+<div class="tablewrap">
+<table>
+<tr><th>交寄單號</th><th>贈送者會員編號</th><th>獲贈者會員編號</th><th>物流方式</th><th>取件狀態</th></tr>
+<tr><td>A001</td><td>GC101</td><td>GC201</td><td>7-ELEVEN</td><td>成功取件</td></tr>
+<tr><td>A002</td><td>GC101</td><td>GC301</td><td>7-ELEVEN</td><td>已取件</td></tr>
+<tr><td>A003</td><td>GC201</td><td>GC101</td><td>i郵箱</td><td>成功取件</td></tr>
+</table>
+</div>
+<p>請將會員編號與單號設定為文字，保留開頭的 0，統一英文字母大小寫。支援英數字、底線及連字號。</p>
+<p>物流方式接受 7-ELEVEN、7-ELEVEN交貨便、711、711交貨便、統一超商、統一超商交貨便、交貨便。其餘物流排除。</p>
+<p>取件狀態接受成功取件、已取件、取件成功、完成取件、已完成取件。其餘狀態排除。</p>
+<p>相同單號只計一次。同一單號出現不同會員或互相矛盾的取件結果時，停止匯入。贈送者與獲贈者相同時，也須先核對。</p>
+<p>抽獎使用 Web Crypto 隨機數，從抽獎機會中等機率無放回抽取，遇到已中獎會員即略過，直到抽滿 500 位不同會員。</p>
+<p>正式抽獎完成後鎖定本次頁面。重新整理仍能重新抽獎，請全程錄影並留存原始名單。</p>
+</details>
+</section>
+</main>
+<footer>2026 GC贈物節｜讓分享延續美好<br>GC Lucky Draw V2.0 · 本機處理資料</footer>
+<script>
+const $=id=>document.getElementById(id)
+const initialHTML='<!DOCTYPE html>\n'+document.documentElement.outerHTML
+let data=null,winners=[],isDemo=false,locked=false,page=0,autoTimer=null,drawTime='',hash='',runID='',seq=0,bannerData=''
+const fields=['交寄單號','贈送者會員編號','獲贈者會員編號','物流方式','取件狀態']
+function save(name,body,type='text/csv;charset=utf-8'){
+const url=URL.createObjectURL(new Blob([body],{type}))
+const a=document.createElement('a');a.href=url;a.download=name
+document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000)
+}
+$('bannerFile').onchange=()=>{
+let f=$('bannerFile').files[0]
+if(!f||!['image/png','image/jpeg','image/webp'].includes(f.type))return
+let reader=new FileReader()
+reader.onload=()=>{
+bannerData=reader.result
+$('banner').src=bannerData;$('banner').hidden=false;$('fallback').hidden=true
+}
+reader.readAsDataURL(f)
+}
+function downloadApp(){
+let doc=new DOMParser().parseFromString(initialHTML,'text/html')
+let img=doc.getElementById('banner')
+const src=bannerData||$('banner').getAttribute('src')
+if(src&&src.startsWith('data:image/')){
+img.src=src;img.hidden=false;doc.getElementById('fallback').hidden=true
+}
+save('index.html','<!DOCTYPE html>\n'+doc.documentElement.outerHTML,'text/html;charset=utf-8')
+}
+function template(){save('GC2026-抽獎資料範本.csv','\uFEFF'+fields.join(',')+'\r\n')}
+async function recordMode(){
+let on=document.body.classList.toggle('record')
+$('recordButton').textContent=on?'退出錄影模式':'⛶ 錄影模式'
+try{
+if(on&&!document.fullscreenElement)await document.documentElement.requestFullscreen()
+else if(!on&&document.fullscreenElement)await document.exitFullscreen()
+}catch{}
+}
+function now(){return new Date().toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false})}
+setInterval(()=>$('clock').textContent=now()+'（台灣時間）',1000)
+function step(n){for(let i=1;i<=3;i++)$('s'+i).classList.toggle('active',i<=n)}
+function error(msg){$('errors').hidden=false;$('errors').textContent=msg}
+function parse(s){
+s=s.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')
+let d=s.split('\n')[0].includes('\t')?'\t':',',rows=[],r=[],v='',q=false
+for(let i=0;i<=s.length;i++){
+let c=s[i]??'\n'
+if(c==='"'){if(q&&s[i+1]==='"'){v+='"';i++}else q=!q}
+else if(!q&&(c===d||c==='\n')){
+r.push(v.trim());v=''
+if(c==='\n'){if(r.some(Boolean))rows.push(r);r=[]}
+}else v+=c
+}
+if(q)throw Error('請檢查 CSV 引號格式。')
+let h=rows.shift()||[]
+let idx=fields.map(x=>h.indexOf(x))
+if(idx.includes(-1)||new Set(h).size!==h.length)throw Error('請確認欄位名稱符合範本，且欄名不可重複。')
+return rows.map((r,i)=>{
+if(r.length!==h.length)throw Error('第 '+(i+2)+' 列欄位數量不符。')
+return idx.map(j=>r[j])
+})
+}
+function qualify(rows){
+let seen=new Map(),pool=[],people=new Set(),dup=0,other=0,miss=0
+for(let [i,r] of rows.entries()){
+let [no,g,t,l,s]=r
+if(r.length!==5||!no||!l||!s)throw Error('第 '+(i+2)+' 列缺少單號、物流或狀態，或欄數不符')
+let key=l.toUpperCase().replace(/[\s-]/g,'')
+if(!/^(7ELEVEN|711|交貨便|統一超商|統一超商交貨便|7ELEVEN交貨便|711交貨便)$/.test(key)){other++;continue}
+let ok=['成功取件','已取件','取件成功','完成取件','已完成取件'].includes(s)
+let sig=JSON.stringify([g,t,ok])
+if(seen.has(no)){if(seen.get(no)!==sig)throw Error('第 '+(i+2)+' 列與相同單號的會員或取件結果衝突');dup++;continue}
+seen.set(no,sig)
+if(!ok){miss++;continue}
+if(![no,g,t].every(x=>/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(x)&&!/^\d+e[-+]?\d+$/i.test(x))||g===t)throw Error('第 '+(i+2)+' 列編號異常或雙方相同')
+pool.push([g,no,'贈送者'],[t,no,'獲贈者']);people.add(g);people.add(t)
+}
+return {pool,count:people.size,dup,other,miss}
+}
+function draw(pool,rand){
+let a=pool.slice(),w=new Map()
+while(a.length&&w.size<500){
+let i=rand(a.length),x=a[i];a[i]=a[a.length-1];a.pop()
+if(!w.has(x[0]))w.set(x[0],x)
+}
+return [...w.values()]
+}
+function random(n){
+let a=new Uint32Array(1),limit=Math.floor(4294967296/n)*n
+do{crypto.getRandomValues(a)}while(a[0]>=limit)
+return a[0]%n
+}
+async function loadData(s,test,id=++seq){
+if(locked||id!==seq)return
+$('errors').hidden=true
+try{
+let rows=parse(s),parsed=qualify(rows)
+if(!rows.length)throw Error('沒有可讀取的資料。')
+if(!globalThis.crypto?.getRandomValues)throw Error('請改用新版 Chrome 或 Edge。')
+let digest=''
+if(crypto.subtle){
+try{
+const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(parsed.pool)))
+digest=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+}catch{}
+}
+if(id!==seq||locked)return
+data=parsed;data.total=rows.length;isDemo=test;hash=digest
+$('packages').textContent=(data.pool.length/2).toLocaleString()
+$('tickets').textContent=data.pool.length.toLocaleString()
+$('members').textContent=data.count.toLocaleString()
+$('excluded').textContent='匯入 '+data.total.toLocaleString()+' 筆｜其他物流 '+data.other+' 筆｜未符合取件狀態 '+data.miss+' 筆｜重複單號 '+data.dup+' 筆'
+$('hash').textContent=hash?'名單識別碼 '+hash.slice(0,16).toUpperCase():''
+$('demoFlag').hidden=!test
+$('upload').hidden=true;$('ready').hidden=false
+$('start').disabled=data.count<500
+$('start').textContent=test?'開始模擬試抽':'開始正式抽獎'
+$('status').textContent=data.count<500?'會員人數不足 500 人，請先核對名單':'✓ 資格檢查完成'
+$('status').style.background=data.count<500?'#fff0dc':'#e5f5ed'
+$('status').style.color=data.count<500?'#a76613':'#167248'
+$('raw').value='';$('file').value='';step(2)
+}catch(e){error(e.message)}
+}
+async function readFile(f){
+if(!f||locked)return
+let id=++seq
+if(!/\.(csv|txt|tsv)$/i.test(f.name)){error('請另存為 CSV UTF-8，或直接從 Excel 複製貼上。');return}
+try{await loadData(await f.text(),false,id)}catch{error('檔案讀取失敗。')}
+}
+$('file').onchange=e=>readFile(e.target.files[0])
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
+$('drop').ondragleave=()=>$('drop').classList.remove('over')
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');readFile(e.dataTransfer.files[0])}
+function demo(){
+let rows=[fields.join(',')]
+for(let i=0;i<2200;i++){
+rows.push(['TEST'+(10000+i),'GC'+(10000+i%1450),'GC'+(10000+(i+457)%1450),i<2000?'7-ELEVEN':'i郵箱',i<1900?'成功取件':'未取件'].join(','))
+}
+rows.push(rows[1],rows[2])
+loadData(rows.join('\n'),true)
+}
+function reset(){
+if(locked&&!isDemo)return
+seq++;clearInterval(autoTimer);autoTimer=null
+locked=false;data=null;winners=[];isDemo=false;hash='';page=0
+for(const id of ['ready','results','demoFlag','stage','errors','paste'])$(id).hidden=true
+$('upload').hidden=false;$('rules').hidden=false
+$('raw').value='';$('file').value='';$('auto').textContent='▷ 自動輪播'
+$('count').textContent='5';step(1);window.scrollTo(0,0)
+}
+function mask(id){return id.length<=4?'••••':id.slice(0,2)+'••••'+id.slice(-2)}
+function startDraw(){
+if(locked||!data||data.count<500)return
+locked=true;$('start').disabled=true
+$('ready').hidden=true;$('rules').hidden=true;$('stage').hidden=false
+$('stage').scrollIntoView({block:'center',behavior:'smooth'})
+let n=5;$('count').textContent=n
+let rolling=setInterval(()=>$('rolling').textContent=mask(data.pool[random(data.pool.length)][0]),85)
+let timer=setInterval(()=>{
+n--
+if(n>0){$('count').textContent=n;return}
+clearInterval(timer);clearInterval(rolling)
+try{
+winners=draw(data.pool,random)
+if(winners.length!==500||new Set(winners.map(x=>x[0])).size!==500)throw Error('抽獎驗證失敗')
+drawTime=now()
+runID=(isDemo?'DEMO-':'GC26-')+Date.now().toString(36).toUpperCase()+'-'+String(random(1000000)).padStart(6,'0')
+finish()
+}catch(e){$('count').textContent='！';$('rolling').textContent='抽獎異常，請保留畫面並核對。'}
+},1000)
+}
+function finish(){
+$('stage').hidden=true;$('results').hidden=false;step(3)
+$('demoBack').hidden=!isDemo
+$('locked').textContent=isDemo?'模擬試抽完成':'✓ 正式抽獎完成・本輪已鎖定'
+let g=winners.filter(x=>x[2]==='贈送者').length
+$('summary').textContent=drawTime+'（台灣時間）｜'+data.pool.length.toLocaleString()+' 次機會｜'+data.count.toLocaleString()+' 位會員｜贈送者 '+g+' 人、獲贈者 '+(500-g)+' 人｜'+runID
+showPage(0)
+$('results').scrollIntoView({behavior:'smooth',block:'start'})
+for(let i=0;i<80;i++){
+let x=document.createElement('i');x.className='confetti'
+x.style.left=Math.random()*100+'vw'
+x.style.background=['#06478e','#ffc51d','#edaa17','#84bde9','#d05734'][i%5]
+x.style.animationDelay=Math.random()*1.5+'s'
+document.body.append(x);setTimeout(()=>x.remove(),5500)
+}
+}
+function showPage(n){
+page=Math.min(19,Math.max(0,n))
+let grid=$('grid');grid.replaceChildren()
+winners.slice(page*25,page*25+25).forEach(([id,no,role],i)=>{
+let box=document.createElement('div');box.className='winner'
+let rank=document.createElement('small');rank.textContent='NO. '+String(page*25+i+1).padStart(3,'0')
+let type=document.createElement('span');type.textContent=role
+box.append(rank,document.createTextNode(mask(id)),type);grid.append(box)
+})
+$('pageInfo').textContent='第 '+(page+1)+' / 20 頁'
+$('prev').disabled=page===0;$('next').disabled=page===19
+}
+function toggleAuto(){
+if(autoTimer){clearInterval(autoTimer);autoTimer=null;$('auto').textContent='▷ 自動輪播';return}
+if(page===19)showPage(0)
+$('auto').textContent='Ⅱ 暫停輪播'
+autoTimer=setInterval(()=>{if(page<19)showPage(page+1);else toggleAuto()},4000)
+}
+function exportList(masked){
+if(winners.length!==500)return
+let rows=[masked?['序號','會員編號（遮蔽）','中獎身分','獎品']:['序號','會員編號','中獎單號','中獎身分','獎品','抽獎時間','抽獎紀錄編號']]
+winners.forEach(([id,no,role],i)=>{
+let prize='CITY CAFE 中杯熱美式'
+rows.push(masked?[i+1,mask(id),role,prize]:[i+1,id,no,role,prize,drawTime,runID])
+})
+let csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\r\n')
+save(runID+(masked?'-公告版':'-完整中獎名單')+'.csv','\uFEFF'+csv)
+}
+function exportLog(){
+let log={
+活動:'2026【GC贈物節】送物斷捨離！限量7-ELEVEN咖啡請你喝！',
+程式版本:'2.0',類型:isDemo?'模擬試抽':'正式抽獎',
+抽獎紀錄編號:runID,抽獎時間:drawTime,時區:'Asia/Taipei',
+獎品:'CITY CAFE 中杯熱美式',指定物流:'7-ELEVEN交貨便',
+資格:'成功取件後贈送者與獲贈者各一次，每位會員限中獎一次',
+日期篩選:'由匯入前完成',
+匯入筆數:data.total,有效包裹:data.pool.length/2,
+其他物流:data.other,未符合取件狀態:data.miss,重複單號:data.dup,
+有效抽獎機會:data.pool.length,參與會員:data.count,
+中獎人數:winners.length,不重複中獎會員:new Set(winners.map(x=>x[0])).size,
+抽獎方法:'Web Crypto 等機率無放回抽取機會，略過已中獎會員',
+有效名單SHA256:hash||'瀏覽器未提供',
+摘要格式:'依原始順序將每筆有效單號展開為贈送者、獲贈者的[會員編號,單號,身分]陣列，JSON.stringify 後以 UTF-8 編碼',
+中獎紀錄:winners.map(([id,no,role],i)=>({序號:i+1,會員編號:id,中獎單號:no,身分:role}))
+}
+save(runID+'-抽獎紀錄.json',JSON.stringify(log,null,2),'application/json;charset=utf-8')
+}
+window.addEventListener('beforeunload',e=>{if(locked&&!isDemo){e.preventDefault();e.returnValue=''}})
+</script>
+</body>
+</html>
