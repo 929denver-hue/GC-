@@ -229,8 +229,8 @@ tfoot {
     margin-right: 6px;
 }
 
-.positive { color: #008A43; }
-.negative { color: #D63939; }
+.positive { color: #D63939; }
+.negative { color: #008A43; }
 .error { color: #B42318; margin: 10px 0 0; font-size: 14px; }
 .note { font-size: 13px; color: #718077; }
 
@@ -875,7 +875,7 @@ function renderDashboard() {
     $("growthRate").textContent = growthText(growth);
     $("growthRate").style.color =
         growth === null ? "#374151" :
-        growth >= 0 ? "#008A43" : "#D63939";
+        growth > 0 ? "#D63939" : "#008A43";
 
     let summary = `${start} 至 ${end}，共完成 ${fmt(total)} 件寄件。`;
 
@@ -1072,7 +1072,7 @@ function renderTable(groups, methods, counts, total, missing) {
                 <td><strong>${fmt(group.total)}</strong></td>
                 <td>${fmt(group.missing)}</td>
 
-                <td class="${growth === null ? "" : growth >= 0 ? "positive" : "negative"}">
+                <td class="${growth === null ? "" : growth > 0 ? "positive" : "negative"}">
                     ${growthText(growth)}
                 </td>
             </tr>
