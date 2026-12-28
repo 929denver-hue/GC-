@@ -209,7 +209,7 @@ footer{text-align:center;color:#879ab4;font-size:12px;padding:10px;line-height:1
 <button class="primary" onclick="loadData($('raw').value,false)">確認匯入</button>
 </div>
 <div id="errors" hidden></div>
-<div class="note">請匯入 GC 平台的禮物池、閃送及公益需求捐贈寄件資料。成功交寄後，即使發生退件，仍保留抽獎資格。</div>
+<div class="note">請先篩選活動期間內經 7-ELEVEN 交貨便確認收件的有效單號，再匯入 GC 平台的禮物池、閃送及公益需求捐贈寄件資料。成功交寄後，即使發生退件，仍保留抽獎資格。</div>
 <div class="privacy">◉ 名單於目前瀏覽器處理，不主動上傳會員資料</div>
 </section>
 <section class="panel" id="ready" hidden>
@@ -269,10 +269,10 @@ footer{text-align:center;color:#879ab4;font-size:12px;padding:10px;line-height:1
 <details>
 <summary>名單格式與活動規則</summary>
 <div style="overflow:auto"><table>
-<tr><th>物流單號</th><th>寄件會員編號</th><th>物流方式</th><th>實際交寄日期</th><th>有效物流收件紀錄</th></tr>
-<tr><td>A001</td><td>GC101</td><td>7-ELEVEN</td><td>2026/11/22</td><td>是</td></tr>
-<tr><td>A002</td><td>GC101</td><td>7-ELEVEN</td><td>2026/12/10</td><td>是</td></tr>
-<tr><td>A003</td><td>GC201</td><td>7-ELEVEN</td><td></td><td>否</td></tr>
+<tr><th>物流單號</th><th>寄件會員編號</th><th>會員暱稱</th></tr>
+<tr><td>A001</td><td>GC101</td><td>小明</td></tr>
+<tr><td>A002</td><td>GC101</td><td>小明</td></tr>
+<tr><td>A003</td><td>GC201</td><td>小美</td></tr>
 </table></div>
 <p><b>活動資格</b></p>
 <p>會員須於2026/11/22至2026/12/24期間，透過GC贈物網使用7-ELEVEN交貨便成功交寄包裹，含禮物池、閃送及公益需求捐贈，並具有有效物流收件紀錄。僅完成媒合、建立寄件單號，未實際交寄者不符合資格。</p>
@@ -281,9 +281,9 @@ footer{text-align:center;color:#879ab4;font-size:12px;padding:10px;line-height:1
 <p><b>中獎名額與通知</b></p>
 <p>最多抽出500名中獎會員，每位會員限中獎1次。若符合資格的會員不足500名，依實際符合資格的人數發獎。中獎結果於2026/12/31公布，並透過GC贈物網APP陸續通知中獎會員。</p>
 <p><b>資料填寫說明</b></p>
-<p>日期使用台灣時間，支援 YYYY/MM/DD、YYYY-MM-DD，亦可包含時分秒。請以物流端實際收件紀錄填寫「是」或「否」。已退件但確實曾成功交寄者請填「是」。</p>
-<p>請僅匯入 GC 平台資料。系統依匯入欄位判斷資格，未串接物流服務查證。編號請保留前導零及統一英文大小寫。</p>
-<p>每筆有效單號僅計一次。相同有效單號若對應不同會員或日期，將停止匯入。使用 Web Crypto 隨機取樣，抽出已中獎會員時略過，直至達到名額。</p>
+<p>請匯入物流單號、寄件會員編號、會員暱稱三欄。匯入前請先確認物流方式、實際交寄日期及有效物流收件紀錄。</p>
+<p>請僅匯入 GC 平台資料。會員暱稱不作為去重依據。編號請保留前導零及統一英文大小寫。</p>
+<p>每筆有效單號僅計一次。相同有效單號若對應不同會員，將停止匯入。使用 Web Crypto 隨機取樣，抽出已中獎會員時略過，直至達到名額。</p>
 <p>正式抽獎鎖定目前頁面，重新整理仍可重新抽獎。請全程錄影並保存原始名單與紀錄。</p>
 </details>
 </section>
@@ -320,7 +320,7 @@ footer{text-align:center;color:#879ab4;font-size:12px;padding:10px;line-height:1
 <script id="appScript">
 const $=id=>document.getElementById(id)
 const pristine='<!DOCTYPE html>\n'+document.documentElement.outerHTML
-const fields=['物流單號','寄件會員編號','物流方式','實際交寄日期','有效物流收件紀錄']
+const fields=['物流單號','寄件會員編號','會員暱稱']
 let data=null,winners=[],isDemo=false,locked=false,page=0,autoTimer=null,drawTime='',hash='',runID='',seq=0
 function setIcon(){
 let src=document.querySelector('.customLogo').getAttribute('src')
@@ -416,25 +416,15 @@ return idx.map(j=>r[j])
 })
 }
 function qualify(rows){
-let seen=new Map,pool=[],skip=[0,0,0,0]
+let seen=new Map,pool=[],skip=[null,null,null,0],nicknames=new Map
 for(let [i,r] of rows.entries()){
-let [n,g,l,d,s]=r,fail=x=>{throw Error('資料第 '+(i+1)+' 筆'+x)}
-if(!l)fail('缺少物流方式')
-if(!/^(7ELEVEN|711|統一超商)(交貨便)?$/.test(l.toUpperCase().replace(/[\s-]/g,''))){skip[0]++;continue}
-if(!['是','1','有效','已收件','物流已收件','門市已收件','成功交寄','已交寄','交寄成功'].includes(s)){
-if(!['否','0','無效','未交寄','僅建單','已建單','待交寄','已媒合'].includes(s))fail('請填寫有效物流收件紀錄「是」或「否」')
-skip[1]++;continue}
-let a=d.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[ T](?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)?$/)
-if(!a)fail('請填寫實際交寄日期')
-let y=+a[1],m=+a[2],day=+a[3],t=Date.UTC(y,m-1,day)
-if(new Date(t).getUTCDate()!=day||m<1||m>12)fail('日期錯誤')
-if(t<Date.UTC(2026,10,22)||t>Date.UTC(2026,11,24)){skip[2]++;continue}
+let [n,g,nickname]=r,fail=x=>{throw Error('資料第 '+(i+1)+' 筆'+x)}
 if(![n,g].every(x=>/^[A-Za-z0-9][\w-]*$/.test(x)&&!/^\d+e[-+]?\d+$/i.test(x)))fail('編號異常')
-let sig=g+'|'+t
-if(seen.has(n)){if(seen.get(n)!==sig)fail('同單號的寄件會員或日期衝突');skip[3]++;continue}
-seen.set(n,sig);pool.push([g,n,d])
+nicknames.set(n,nickname)
+if(seen.has(n)){if(seen.get(n)!==g)fail('同單號的寄件會員衝突');skip[3]++;continue}
+seen.set(n,g);pool.push([g,n,''])
 }
-return {pool,skip,limit:Math.min(500,new Set(pool.map(x=>x[0])).size)}
+return {pool,nicknames,skip,limit:Math.min(500,new Set(pool.map(x=>x[0])).size)}
 }
 function pick(data,rand){
 let a=data.pool.slice(),w=new Map
@@ -467,14 +457,14 @@ if(id!==seq||locked)return
 data=parsed;data.total=rows.length;isDemo=test;hash=digest
 $('tickets').textContent=data.pool.length.toLocaleString()
 $('quota').textContent=data.limit.toLocaleString()
-let [other,missing,out,dup]=data.skip
-$('excluded').textContent='匯入 '+data.total.toLocaleString()+' 筆｜其他物流 '+other+' 筆｜無有效收件紀錄 '+missing+' 筆｜活動期間外 '+out+' 筆｜重複單號 '+dup+' 筆'
+let dup=data.skip[3]
+$('excluded').textContent='匯入 '+data.total.toLocaleString()+' 筆｜重複單號 '+dup+' 筆'
 $('fingerprint').textContent=hash?'名單識別碼 '+hash.slice(0,16).toUpperCase():''
 $('demoFlag').hidden=!test
 $('upload').hidden=true;$('ready').hidden=false
 $('start').disabled=data.limit===0
 $('start').textContent=test?'開始模擬試抽':'開始正式抽獎'
-$('status').textContent=!data.limit?'沒有符合資格的資料':data.limit<500?'依活動辦法，按合格會員人數發獎':'✓ 抽獎資格檢查完成'
+$('status').textContent=!data.limit?'沒有符合資格的資料':data.limit<500?'依活動辦法，按合格會員人數發獎':'✓ 名單匯入完成'
 $('status').style.background=data.limit<500?'#fff0dc':'#e5f5ed'
 $('status').style.color=data.limit<500?'#a76613':'#167248'
 $('raw').value='';$('file').value='';step(2)
@@ -493,7 +483,7 @@ $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');readF
 function demo(){
 let rows=[fields.join(',')]
 for(let i=0;i<3000;i++){
-rows.push(['TEST'+(10000+i),'GC'+(10000+i%1350),i<2800?'7-ELEVEN':'i郵箱',i<2600?'2026/12/'+String(i%24+1).padStart(2,'0'):'2026/12/26',i<2700?'是':'否'].join(','))
+rows.push(['TEST'+(10000+i),'GC'+(10000+i%1350),'測試會員'+(i%1350+1)].join(','))
 }
 rows.push(rows[1],rows[2])
 loadData(rows.join('\n'),true)
