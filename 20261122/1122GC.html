@@ -516,7 +516,12 @@ $('ready').hidden=true;$('rules').hidden=true;$('stage').hidden=false
 $('coming').textContent=data.limit+' 位幸運得主即將揭曉'
 $('stage').scrollIntoView({block:'center',behavior:'smooth'})
 let n=5;$('count').textContent=n
-let rolling=setInterval(()=>$('rolling').textContent=mask(data.pool[random(data.pool.length)][0]),85)
+function rollMember(){
+const [id,no]=data.pool[random(data.pool.length)]
+$('rolling').textContent=id+'　'+(data.nicknames.get(no)||'—')
+}
+rollMember()
+let rolling=setInterval(rollMember,85)
 let timer=setInterval(()=>{
 n--
 if(n>0){$('count').textContent=n;return}
@@ -554,7 +559,7 @@ winners.slice(page*25,page*25+25).forEach(([id,no],i)=>{
 let box=document.createElement('div');box.className='winner'
 let rank=document.createElement('small');rank.textContent='NO. '+String(page*25+i+1).padStart(3,'0')
 let nick=document.createElement('span');nick.className='nickname';nick.textContent=data.nicknames.get(no)||'—'
-box.append(rank,document.createTextNode(mask(id)),nick);grid.append(box)
+box.append(rank,document.createTextNode(id),nick);grid.append(box)
 })
 $('pageInfo').textContent='第 '+(page+1)+' / '+pages+' 頁'
 $('prev').disabled=page===0;$('next').disabled=page===pages-1
